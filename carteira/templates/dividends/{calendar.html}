@@ -1,0 +1,19 @@
+<!-- templates/dividends/calendar.html -->
+{% extends "base.html" %}
+{% block content %}
+<h3>Calendário de Dividendos – {{ ticker }}</h3>
+<table class="table table-sm">
+  <thead><tr><th>Tipo</th><th>Valor/Ação</th><th>Data COM</th><th>Data EX</th><th>Pagamento</th></tr></thead>
+  <tbody>
+    {% for e in events %}
+    <tr>
+      <td>{{ e.type }}</td>
+      <td>{{ e.amount }}</td>
+      <td>{{ e.date_com }}</td>
+      <td>{{ e.date_ex }}</td>
+      <td>{{ e.pay_date }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

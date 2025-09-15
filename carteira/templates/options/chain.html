@@ -1,0 +1,23 @@
+<!-- templates/options/chain.html -->
+{% extends "base.html" %}
+{% block content %}
+<h3>Cadeia de Opções – {{ underlying }}</h3>
+<form class="row g-2 mb-3">
+  <div class="col-auto"><input name="u" class="form-control" placeholder="Ticker" value="{{ underlying }}"></div>
+  <div class="col-auto"><button class="btn btn-primary">Carregar</button></div>
+</form>
+<table class="table table-striped table-sm">
+  <thead><tr><th>Ticker</th><th>Right</th><th>Strike</th><th>Vencimento</th><th>Último</th></tr></thead>
+  <tbody>
+    {% for o in chain %}
+    <tr>
+      <td>{{ o.ticker }}</td>
+      <td>{{ o.right }}</td>
+      <td>{{ o.strike }}</td>
+      <td>{{ o.exp }}</td>
+      <td>{{ o.last }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
