@@ -21,41 +21,43 @@
     </div>
   </div>
 
+
+
   <!-- Tabela -->
   <div class="table-responsive">
     <table class="table table-striped table-bordered align-middle">
       <thead class="table-dark">
         <tr class="text-nowrap">
           <th>ATIVO</th>
-          <th class="text-end">QTDE</th>
-          <th class="text-end">EXPOSIÇÃO</th>
+          
           <th>ORDEM</th>
           <th>ORDEM</th>
           <th class="text-end">PRÊMIO</th>
           <th class="text-end">PRÊMIO LIQ</th>
           <th class="text-end">STRIKE</th>
           <th class="text-nowrap">DATA COMPRA</th>
-          <th>MÊS</th>
           <th class="text-nowrap">VENCIMENTO</th>
+          <th class="text-end">QTDE</th>
+          <th class="text-end">EXPOSIÇÃO</th>
           <th class="text-end">TOTAL</th>
           <th class="text-end">%</th>
-          <th>CARTEIRA</th>
+          <th>STATUS</th>
         </tr>
       </thead>
       <tbody>
         {% for pos in positions %}
         <tr class="text-nowrap">
           <td>{{ pos.ativo }}</td>
-          <td class="text-end">{{ pos.qtde }}</td>
-          <td class="text-end">R$ {{ pos.exposicao }}</td>
           <td>{{ pos.ordem1 }}</td>
           <td>{{ pos.ordem2 }}</td>
           <td class="text-end">R$ {{ pos.premio }}</td>
           <td class="text-end">R$ {{ pos.premio_liq }}</td>
           <td class="text-end">{{ pos.strike }}</td>
           <td>{{ pos.data_compra }}</td>
-          <td>{{ pos.mes }}</td>
           <td>{{ pos.vencimento }}</td>
+
+          <td class="text-end">{{ pos.qtde }}</td>
+          <td class="text-end">R$ {{ pos.exposicao }}</td>
           <td class="text-end">R$ {{ pos.total }}</td>
           <td class="text-end">{{ pos.pct }}%</td>
           <td>{{ pos.carteira }}</td>
@@ -162,8 +164,8 @@
               </div>
             </div>
             <div class="col-md-4">
-              <label class="form-label">Carteira</label>
-              <input type="text" class="form-control" name="carteira" id="carteira" placeholder="Ex.: Opções">
+              <label class="form-label">Status</label>
+              <input type="text" class="form-control" name="carteira" id="status" placeholder="Ex.: Pó">
             </div>
           </div>
         </div>

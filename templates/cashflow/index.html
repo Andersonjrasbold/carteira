@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Caixa (Entradas e Saídas){% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <form class="d-flex align-items-end gap-2" method="get" action="{{ url_for('cashflow.index') }}">
+      <div>
+        <label class="form-label mb-1">Ano</label>
+        <input type="number" class="form-control" name="year" value="{{ year }}" min="2000" max="2100" style="width:110px">
+      </div>
+      <div>
+        <label class="form-label mb-1">Mês</label>
+        <select class="form-select" name="month" style="width:140px">
+          <option value="">Todos</option>
+          {% for m in range(1,13) %}
+            <option value="{{m}}" {{ 'selected' if month==m else '' }}>{{'%02d' % m}}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-outline-primary mb-1">Filtrar</button>
+    </form>
+
+    <button class="btn btn-primary ms-auto" data-bs-toggle="modal" data-bs-target="#modalCreate">
+      <i class="bi bi-plus-lg"></i> Novo lançamento
+    </button>
+  </div>
+
+  <!-- Totais do período listado -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <div class="text-muted">Entradas</div>
+          <div class="display-6 text-success">R$ {{ '{:,.2f}'.format(total_in).replace(',', 'X').replace('.', ',').replace('X','.') }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <div class="text-muted">Saídas</div>
+          <div class="display-6 text-danger">R$ {{ '{:,.2f}'.format(total_out).replace(',', 'X').replace('.', ',').replace('X','.') }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          <div class="text-muted">Saldo</div>
+          {% set s = total_in - total_out %}
+          <div class="display-6 {{ 'text-success' if s>=0 else 'text-danger' }}">R$
+            {{ '{:,.2f}'.format(s).replace(',', 'X').replace('.', ',').replace('X','.') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumo anual por mês -->
+  <div class="table-responsive mb-4">
+    <table class="table table-sm table-bordered align-middle">
+      <thead class="table-light">
+        <tr class="text-center">
+          <th>Mês</th>
+          {% for m in range(1,13) %}
+            <th>{{'%02d' % m}}</th>
+          {% endfor %}
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="text-center">
+          <th>Entradas</th>
+          {% set tin = namespace(v=0) %}
+          {% for m in range(1,13) %}
+            {% set v = summary[m]['in'] %}
+            {% set tin.v = tin.v + v %}
+            <td class="text-success">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+          {% endfor %}
+          <td class="fw-bold text-success">R$ {{ '{:,.2f}'.format(tin.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+        </tr>
+        <tr class="text-center">
+          <th>Saídas</th>
+          {% set tout = namespace(v=0) %}
+          {% for m in range(1,13) %}
+            {% set v = summary[m]['out'] %}
+            {% set tout.v = tout.v + v %}
+            <td class="text-danger">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+          {% endfor %}
+          <td class="fw-bold text-danger">R$ {{ '{:,.2f}'.format(tout.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+        </tr>
+        <tr class="text-center">
+          <th>Saldo</th>
+          {% set ts = namespace(v=0) %}
+          {% for m in range(1,13) %}
+            {% set v = summary[m]['saldo'] %}
+            {% set ts.v = ts.v + v %}
+            <td class="{{ 'text-success' if v>=0 else 'text-danger' }}">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+          {% endfor %}
+          <td class="fw-bold {{ 'text-success' if ts.v>=0 else 'text-danger' }}">R$ {{ '{:,.2f}'.format(ts.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tabela de lançamentos -->
+  <div class="table-responsive">
+    <table class="table table-striped table-bordered align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th style="width: 105px;">Data</th>
+          <th>Tipo</th>
+          <th>Descrição</th>
+          <th>Categoria</th>
+          <th class="text-end" style="width: 140px;">Valor</th>
+          <th>Obs</th>
+          <th style="width: 150px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td>{{ e.date.strftime('%d/%m/%Y') }}</td>
+          <td>
+            {% if e.kind == 'IN' %}
+              <span class="badge bg-success">ENTRADA</span>
+            {% else %}
+              <span class="badge bg-danger">SAÍDA</span>
+            {% endif %}
+          </td>
+          <td>{{ e.description }}</td>
+          <td>{{ e.category or '-' }}</td>
+          <td class="text-end {{ 'text-success' if e.kind=='IN' else 'text-danger' }}">
+            R$ {{ '{:,.2f}'.format(e.amount).replace(',', 'X').replace('.', ',').replace('X','.') }}
+          </td>
+          <td class="small text-muted">{{ e.notes or '' }}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-secondary"
+                    data-bs-toggle="modal" data-bs-target="#modalEdit"
+                    data-id="{{ e.id }}"
+                    data-kind="{{ e.kind }}"
+                    data-description="{{ e.description }}"
+                    data-category="{{ e.category or '' }}"
+                    data-date="{{ e.date.strftime('%Y-%m-%d') }}"
+                    data-amount="{{ '{:,.2f}'.format(e.amount).replace(',', 'X').replace('.', ',').replace('X','.') }}"
+                    data-notes="{{ e.notes or '' }}">
+              Editar
+            </button>
+            <form class="d-inline" method="post" action="{{ url_for('cashflow.delete_entry', entry_id=e.id) }}"
+                  onsubmit="return confirm('Remover este lançamento?');">
+              <button class="btn btn-sm btn-outline-danger">Excluir</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center">Sem lançamentos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Novo lançamento -->
+<div class="modal fade" id="modalCreate" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" method="post" action="{{ url_for('cashflow.create_entry') }}">
+      <div class="modal-header">
+        <h5 class="modal-title">Novo lançamento</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Tipo</label>
+            <select class="form-select" name="kind" required>
+              <option value="IN">Entrada</option>
+              <option value="OUT">Saída</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Descrição</label>
+            <input class="form-control" name="description" required placeholder="Ex.: Salário, Condomínio...">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Data</label>
+            <input type="date" class="form-control" name="date" value="{{ (month and '%04d-%02d-01'|format(year, month)) or '' }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Categoria</label>
+            <input class="form-control" name="category" list="cats" placeholder="Ex.: COMISSÕES, ALUGUEL...">
+            <datalist id="cats">
+              <option>COMISSÕES</option><option>SALÁRIO FIXO</option><option>FGTS</option>
+              <option>ALUGUEL</option><option>CONDOMINIO</option><option>LUZ</option><option>INTERNET</option>
+              <option>TELEFONE</option><option>GÁS</option><option>ESCOLA</option><option>IMPOSTO</option>
+              <option>INVESTIMENTO</option><option>CARTÃO</option><option>APARTAMENTO</option>
+            </datalist>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Valor (R$)</label>
+            <input class="form-control" name="amount" inputmode="decimal" placeholder="0,00" required>
+          </div>
+          <div class="col-md-12">
+            <label class="form-label">Observações</label>
+            <textarea class="form-control" name="notes" rows="2" placeholder="Opcional"></textarea>
+          </div>
+
+          <div class="col-12"><hr></div>
+          <div class="col-md-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="recurrence" id="recurrence">
+              <label class="form-check-label" for="recurrence">Repetir mensalmente</label>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Por (meses)</label>
+            <input type="number" class="form-control" name="recurrence_count" value="1" min="1" max="36">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Cancelar</button>
+        <button class="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Editar lançamento -->
+<div class="modal fade" id="modalEdit" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <form class="modal-content" method="post" id="editForm">
+      <div class="modal-header">
+        <h5 class="modal-title">Editar lançamento</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label">Tipo</label>
+            <select class="form-select" name="kind" id="editKind" required>
+              <option value="IN">Entrada</option>
+              <option value="OUT">Saída</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Descrição</label>
+            <input class="form-control" name="description" id="editDescription" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Data</label>
+            <input type="date" class="form-control" name="date" id="editDate" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Categoria</label>
+            <input class="form-control" name="category" id="editCategory">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Valor (R$)</label>
+            <input class="form-control" name="amount" id="editAmount" inputmode="decimal" required>
+          </div>
+          <div class="col-md-12">
+            <label class="form-label">Observações</label>
+            <textarea class="form-control" name="notes" id="editNotes" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Cancelar</button>
+        <button class="btn btn-primary">Salvar alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('modalEdit')?.addEventListener('show.bs.modal', function (e) {
+  const btn = e.relatedTarget;
+  const id = btn.getAttribute('data-id');
+  const url = "{{ url_for('cashflow.update_entry', entry_id=0) }}".replace('/0/', `/${id}/`);
+  document.getElementById('editForm').setAttribute('action', url);
+
+  document.getElementById('editKind').value = btn.getAttribute('data-kind');
+  document.getElementById('editDescription').value = btn.getAttribute('data-description');
+  document.getElementById('editCategory').value = btn.getAttribute('data-category') || '';
+  document.getElementById('editDate').value = btn.getAttribute('data-date');
+  document.getElementById('editAmount').value = btn.getAttribute('data-amount');
+  document.getElementById('editNotes').value = btn.getAttribute('data-notes') || '';
+});
+</script>
+{% endblock %}
