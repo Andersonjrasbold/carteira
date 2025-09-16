@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Dividendos - Consolidador de Carteira{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2 class="mb-4"><i class="bi bi-cash-coin"></i> Calendário de Dividendos</h2>
+
+  <table class="table table-hover align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>Ativo</th>
+        <th>Data Com</th>
+        <th>Data Ex</th>
+        <th>Pagamento</th>
+        <th>Valor por Ação</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for div in dividends %}
+      <tr>
+        <td>{{ div.symbol }}</td>
+        <td>{{ div.date_com }}</td>
+        <td>{{ div.date_ex }}</td>
+        <td>{{ div.payment_date }}</td>
+        <td>R$ {{ div.amount }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="text-center">Nenhum dividendo cadastrado.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

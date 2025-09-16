@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Opções - Consolidador de Carteira{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0"><i class="bi bi-list-columns"></i> Posições em Opções</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAddAtivo">
+      <i class="bi bi-plus-lg"></i> Adicionar Ativo
+    </button>
+  </div>
+
+  <!-- CARD: Gráfico -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-body">
+      <h5 class="card-title mb-3">Evolução (Exposição e Total) por Data de Compra</h5>
+      <canvas id="evolucaoChart" height="100"></canvas>
+      <div id="chartEmpty" class="text-muted small mt-2 d-none">
+        Sem dados para plotar. Adicione um ativo para ver a evolução.
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela -->
+  <div class="table-responsive">
+    <table class="table table-striped table-bordered align-middle">
+      <thead class="table-dark">
+        <tr class="text-nowrap">
+          <th>ATIVO</th>
+          <th class="text-end">QTDE</th>
+          <th class="text-end">EXPOSIÇÃO</th>
+          <th>ORDEM</th>
+          <th>ORDEM</th>
+          <th class="text-end">PRÊMIO</th>
+          <th class="text-end">PRÊMIO LIQ</th>
+          <th class="text-end">STRIKE</th>
+          <th class="text-nowrap">DATA COMPRA</th>
+          <th>MÊS</th>
+          <th class="text-nowrap">VENCIMENTO</th>
+          <th class="text-end">TOTAL</th>
+          <th class="text-end">%</th>
+          <th>CARTEIRA</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pos in positions %}
+        <tr class="text-nowrap">
+          <td>{{ pos.ativo }}</td>
+          <td class="text-end">{{ pos.qtde }}</td>
+          <td class="text-end">R$ {{ pos.exposicao }}</td>
+          <td>{{ pos.ordem1 }}</td>
+          <td>{{ pos.ordem2 }}</td>
+          <td class="text-end">R$ {{ pos.premio }}</td>
+          <td class="text-end">R$ {{ pos.premio_liq }}</td>
+          <td class="text-end">{{ pos.strike }}</td>
+          <td>{{ pos.data_compra }}</td>
+          <td>{{ pos.mes }}</td>
+          <td>{{ pos.vencimento }}</td>
+          <td class="text-end">R$ {{ pos.total }}</td>
+          <td class="text-end">{{ pos.pct }}%</td>
+          <td>{{ pos.carteira }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="14" class="text-center">Nenhuma posição encontrada.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Adicionar Ativo -->
+<div class="modal fade" id="modalAddAtivo" tabindex="-1" aria-labelledby="modalAddAtivoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <form method="post" action="/options/positions">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalAddAtivoLabel">Adicionar Ativo de Opções</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">Ativo</label>
+              <input type="text" class="form-control" name="ativo" id="ativo" placeholder="Ex.: PETR4C345" required>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Qtde</label>
+              <input type="number" class="form-control" name="qtde" id="qtde" min="1" step="1" value="1" required>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Ordem</label>
+              <select class="form-select" name="ordem1" id="ordem1" required>
+                <option value="Compra">Compra</option>
+                <option value="Venda">Venda</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Tipo</label>
+              <select class="form-select" name="ordem2" id="ordem2" required>
+                <option value="CALL">CALL</option>
+                <option value="PUT">PUT</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Strike</label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="number" class="form-control" name="strike" id="strike" step="0.01" inputmode="decimal" required>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Prêmio</label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="number" class="form-control" name="premio" id="premio" step="0.01" inputmode="decimal" required>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Prêmio Líq.</label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="number" class="form-control" name="premio_liq" id="premio_liq" step="0.01" inputmode="decimal" required>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Exposição</label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="text" class="form-control" name="exposicao" id="exposicao" readonly>
+              </div>
+              <div class="form-text">Calculado: sinal (Compra/Venda) × Qtde × Strike</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Total</label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="text" class="form-control" name="total" id="total" readonly>
+              </div>
+              <div class="form-text">Calculado: sinal (Compra/Venda) × Qtde × Prêmio Líq.</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Data Compra</label>
+              <input type="date" class="form-control" name="data_compra" id="data_compra" required>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Mês (cód.)</label>
+              <input type="text" class="form-control" name="mes" id="mes" maxlength="1" placeholder="Ex.: J" required>
+              <div class="form-text">Letra da série (ex.: A–L CALL, M–X PUT)</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Vencimento</label>
+              <input type="date" class="form-control" name="vencimento" id="vencimento" required>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">%</label>
+              <div class="input-group">
+                <input type="number" class="form-control" name="pct" id="pct" step="0.01" inputmode="decimal">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Carteira</label>
+              <input type="text" class="form-control" name="carteira" id="carteira" placeholder="Ex.: Opções">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Script de cálculo + gráfico -->
+<script>
+(function() {
+  const $ = (id) => document.getElementById(id);
+
+  function parseNumBR(v) {
+    if (typeof v === "number") return v;
+    if (v == null) return 0;
+    const s = String(v).trim().replace(/[R$\s.]/g, "").replace(",", ".");
+    const n = Number(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function fmtBR(n) {
+    return (n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function sinal() {
+    return $("ordem1")?.value === "Venda" ? -1 : 1;
+  }
+  function recalcForm() {
+    const qtde = parseNumBR($("qtde").value);
+    const strike = parseNumBR($("strike").value);
+    const premioLiq = parseNumBR($("premio_liq").value);
+    $("exposicao").value = fmtBR(sinal() * qtde * strike);
+    $("total").value     = fmtBR(sinal() * qtde * premioLiq);
+  }
+  ["qtde","strike","premio_liq","ordem1"].forEach(id => {
+    const el = $(id);
+    if (el) { el.addEventListener("input", recalcForm); el.addEventListener("change", recalcForm); }
+  });
+  document.addEventListener("shown.bs.modal", (e) => {
+    if (e.target.id === "modalAddAtivo") { recalcForm(); $("ativo")?.focus(); }
+  });
+
+  // ---------- Dados para o gráfico ----------
+  const positions = {{ positions | tojson | safe }};
+  const chartEmptyEl = $("chartEmpty");
+
+  if (!positions || positions.length === 0) {
+    chartEmptyEl?.classList.remove("d-none");
+  } else {
+    // agrupa por data_compra somando exposição e total
+    const byDate = {};
+    for (const p of positions) {
+      const d = (p.data_compra || "").slice(0,10); // YYYY-MM-DD
+      if (!d) continue;
+      byDate[d] ??= { exp: 0, tot: 0 };
+      byDate[d].exp += parseNumBR(p.exposicao);
+      byDate[d].tot += parseNumBR(p.total);
+    }
+
+    // ordena datas e produz séries acumuladas
+    const dates = Object.keys(byDate).sort();
+    const labels = dates.map(iso => {
+      const [y,m,day] = iso.split("-");
+      return `${day}/${m}/${y}`;
+    });
+
+    let accExp = 0, accTot = 0;
+    const serieExp = [];
+    const serieTot = [];
+    for (const d of dates) {
+      accExp += byDate[d].exp;
+      accTot += byDate[d].tot;
+      serieExp.push(accExp);
+      serieTot.push(accTot);
+    }
+
+    const ctx = document.getElementById("evolucaoChart");
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Exposição (acumulado)",
+            data: serieExp,
+            tension: 0.25,
+            borderWidth: 2,
+            pointRadius: 2
+          },
+          {
+            label: "Total (acumulado)",
+            data: serieTot,
+            tension: 0.25,
+            borderWidth: 2,
+            pointRadius: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: "index", intersect: false },
+        stacked: false,
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: R$ ${fmtBR(ctx.parsed.y)}`
+            }
+          }
+        },
+        scales: {
+          y: {
+            ticks: {
+              callback: (v) => "R$ " + (v).toLocaleString("pt-BR")
+            }
+          }
+        }
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

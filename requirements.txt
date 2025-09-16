@@ -1,0 +1,7 @@
+flask
+flask_sqlalchemy
+flask_migrate
+alembic
+psycopg2-binary
+python-dotenv
+apscheduler
