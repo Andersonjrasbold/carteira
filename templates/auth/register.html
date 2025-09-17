@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Criar conta{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-7 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h1 class="h5 mb-3">Criar conta</h1>
+
+        <form method="post" action="{{ url_for('auth.register_submit') }}" novalidate>
+          <div class="mb-3">
+            <label class="form-label">Nome</label>
+            <input type="text" name="name" class="form-control" required autofocus>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">E-mail</label>
+            <input type="email" name="email" class="form-control" required>
+            <div class="form-text">Usaremos para login e notificações.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Telefone (opcional)</label>
+            <input type="tel" name="phone" class="form-control" placeholder="(11) 99999-9999">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Senha</label>
+            <div class="input-group">
+              <input type="password" name="password" id="pwd" minlength="6" class="form-control" required>
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('pwd', this)">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            <div class="form-text">Mínimo 6 caracteres.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Confirmar senha</label>
+            <div class="input-group">
+              <input type="password" name="confirm" id="confirm" minlength="6" class="form-control" required>
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePwd('confirm', this)">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-success w-100">
+            <i class="bi bi-person-plus me-1"></i> Criar conta
+          </button>
+        </form>
+
+        <div class="text-center mt-3">
+          Já tem conta?
+          <a href="{{ url_for('auth.login_form') }}">Entrar</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePwd(id, btn){
+  const inp = document.getElementById(id);
+  const isPwd = inp.type === 'password';
+  inp.type = isPwd ? 'text' : 'password';
+  const icon = btn.querySelector('i');
+  if(icon){
+    icon.classList.toggle('bi-eye');
+    icon.classList.toggle('bi-eye-slash');
+  }
+}
+</script>
+{% endblock %}

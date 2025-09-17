@@ -1,10 +1,10 @@
 # routes/cashflow.py
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from collections import defaultdict
 from decimal import Decimal
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from sqlalchemy import func
+from sqlalchemy import extract  # << usar extract em vez de strftime
 
 from bd import db
 from models.cash import CashEntry, parse_brl_to_decimal, add_months
@@ -20,19 +20,23 @@ def index():
     except ValueError:
         year = date.today().year
 
-    month = request.args.get("month")  # opcional para filtrar um mês específico (1-12)
+    month = request.args.get("month")  # opcional (1-12)
     month_int = int(month) if month and month.isdigit() else None
 
-    q = CashEntry.query.filter(func.strftime("%Y", CashEntry.date) == str(year))
+    # ------ LISTA ------
     if month_int:
-        q = q.filter(func.strftime("%m", CashEntry.date) == f"{month_int:02d}")
+        q = (CashEntry.query
+             .filter(extract("year", CashEntry.date) == year,
+                     extract("month", CashEntry.date) == month_int))
+    else:
+        q = CashEntry.query.filter(extract("year", CashEntry.date) == year)
 
     entries = q.order_by(CashEntry.date.desc(), CashEntry.id.desc()).all()
 
-    # Resumo do ano (por mês)
-    all_year_q = CashEntry.query.filter(func.strftime("%Y", CashEntry.date) == str(year)).all()
+    # ------ RESUMO DO ANO ------
+    all_year = CashEntry.query.filter(extract("year", CashEntry.date) == year).all()
     summary = {m: {"in": Decimal("0"), "out": Decimal("0"), "saldo": Decimal("0")} for m in range(1, 13)}
-    for e in all_year_q:
+    for e in all_year:
         m = e.date.month
         if e.kind == "IN":
             summary[m]["in"] += e.amount
@@ -40,7 +44,7 @@ def index():
             summary[m]["out"] += e.amount
         summary[m]["saldo"] = summary[m]["in"] - summary[m]["out"]
 
-    # Totais do período da lista (se filtrou por mês)
+    # ------ TOTAIS DA LISTA ------
     total_in = sum((e.amount for e in entries if e.kind == "IN"), Decimal("0"))
     total_out = sum((e.amount for e in entries if e.kind == "OUT"), Decimal("0"))
     saldo = total_in - total_out

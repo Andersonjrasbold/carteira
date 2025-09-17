@@ -1,17 +1,33 @@
 # models/asset.py
+from datetime import datetime
+from sqlalchemy import func
 from bd import db
-from sqlalchemy import Enum
-
-class AssetType(db.Enum):
-    EQUITY = "EQUITY"
-    FII = "FII"
-    BDR = "BDR"
-    ETF = "ETF"
 
 class Asset(db.Model):
     __tablename__ = "assets"
-    id = db.Column(db.Integer, primary_key=True)
-    ticker = db.Column(db.String(20), unique=True, index=True, nullable=False)  # ex: PETR4
+    __table_args__ = (
+        db.UniqueConstraint("ticker", name="uq_assets_ticker"),
+        db.Index("ix_assets_ticker", "ticker"),
+        db.Index("ix_assets_class", "asset_class"),
+    )
+
+    id = db.Column(db.BigInteger, primary_key=True)
+    ticker = db.Column(db.String(20), nullable=False)  # ex.: PETR4, VALE3
     name = db.Column(db.String(120))
-    asset_type = db.Column(db.String(10), index=True)  # AssetType textual p/ simples
-    currency = db.Column(db.String(6), default="BRL")
+    asset_class = db.Column(db.String(30), nullable=False, server_default="EQUITY")  # EQUITY, ETF, FII, BDR...
+    currency = db.Column(db.String(10), nullable=False, server_default="BRL")
+    exchange = db.Column(db.String(30), nullable=False, server_default="B3")
+    isin = db.Column(db.String(20))
+    sector = db.Column(db.String(80))
+
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+    # relations
+    options = db.relationship("Option", back_populates="asset", cascade="all, delete-orphan")
+    trades = db.relationship("Trade", back_populates="asset", lazy="dynamic")
+    positions = db.relationship("Position", back_populates="asset", lazy="dynamic")
+    dividends = db.relationship("Dividend", back_populates="asset", lazy="dynamic")
+
+    def __repr__(self):
+        return f"<Asset {self.ticker}>"

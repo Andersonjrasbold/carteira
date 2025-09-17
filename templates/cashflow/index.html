@@ -57,53 +57,133 @@
       </div>
     </div>
   </div>
-
-  <!-- Resumo anual por mês -->
-  <div class="table-responsive mb-4">
-    <table class="table table-sm table-bordered align-middle">
-      <thead class="table-light">
-        <tr class="text-center">
-          <th>Mês</th>
-          {% for m in range(1,13) %}
-            <th>{{'%02d' % m}}</th>
-          {% endfor %}
-          <th>Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="text-center">
-          <th>Entradas</th>
-          {% set tin = namespace(v=0) %}
-          {% for m in range(1,13) %}
-            {% set v = summary[m]['in'] %}
-            {% set tin.v = tin.v + v %}
-            <td class="text-success">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
-          {% endfor %}
-          <td class="fw-bold text-success">R$ {{ '{:,.2f}'.format(tin.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
-        </tr>
-        <tr class="text-center">
-          <th>Saídas</th>
-          {% set tout = namespace(v=0) %}
-          {% for m in range(1,13) %}
-            {% set v = summary[m]['out'] %}
-            {% set tout.v = tout.v + v %}
-            <td class="text-danger">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
-          {% endfor %}
-          <td class="fw-bold text-danger">R$ {{ '{:,.2f}'.format(tout.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
-        </tr>
-        <tr class="text-center">
-          <th>Saldo</th>
-          {% set ts = namespace(v=0) %}
-          {% for m in range(1,13) %}
-            {% set v = summary[m]['saldo'] %}
-            {% set ts.v = ts.v + v %}
-            <td class="{{ 'text-success' if v>=0 else 'text-danger' }}">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
-          {% endfor %}
-          <td class="fw-bold {{ 'text-success' if ts.v>=0 else 'text-danger' }}">R$ {{ '{:,.2f}'.format(ts.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
-        </tr>
-      </tbody>
-    </table>
+<!-- Gráfico: Entradas x Saídas -->
+<div class="card mb-4">
+  <div class="card-header fw-bold">Entradas x Saídas — {{ year }}</div>
+  <div class="card-body">
+    <div style="height: 360px;">
+      <canvas id="cashBar"></canvas>
+    </div>
   </div>
+</div>
+
+<!-- Chart.js (carregue só uma vez no layout/base) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<script>
+  (function () {
+    // Rótulos dos meses
+    const labels = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+    // Dados vindos do resumo (summary[1..12]); converto string -> número com parseFloat
+    const entradas = [
+      {% for m in range(1,13) -%}
+        parseFloat("{{ '{:.2f}'.format(summary[m]['in']) }}"){{ "," if not loop.last }}
+      {%- endfor %}
+    ];
+    const saidas = [
+      {% for m in range(1,13) -%}
+        parseFloat("{{ '{:.2f}'.format(summary[m]['out']) }}"){{ "," if not loop.last }}
+      {%- endfor %}
+    ];
+
+    const ctx = document.getElementById('cashBar').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Entradas',
+            data: entradas,
+            backgroundColor: 'rgba(25,135,84,0.7)',   // verde (Bootstrap success)
+            borderColor: 'rgba(25,135,84,1)',
+            borderWidth: 1
+          },
+          {
+            label: 'Saídas',
+            data: saidas,
+            backgroundColor: 'rgba(220,53,69,0.7)',   // vermelho (Bootstrap danger)
+            borderColor: 'rgba(220,53,69,1)',
+            borderWidth: 1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const v = ctx.parsed.y ?? 0;
+                return `${ctx.dataset.label}: R$ ${v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: (v) => 'R$ ' + Number(v).toLocaleString('pt-BR')
+            }
+          }
+        }
+      }
+    });
+  })();
+</script>
+
+<!-- Resumo anual por mês -->
+<div class="table-responsive mb-4">
+  <table class="table table-sm table-bordered align-middle">
+    <thead class="table-light">
+      {% set meses = ['', 'Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'] %}
+      <tr class="text-center">
+        <th>Mês</th>
+        {% for m in range(1,13) %}
+          <th>{{ meses[m] }}</th>
+        {% endfor %}
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="text-center">
+        <th>Entradas</th>
+        {% set tin = namespace(v=0) %}
+        {% for m in range(1,13) %}
+          {% set v = summary[m]['in'] %}
+          {% set tin.v = tin.v + v %}
+          <td class="text-success">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+        {% endfor %}
+        <td class="fw-bold text-success">R$ {{ '{:,.2f}'.format(tin.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+      </tr>
+      <tr class="text-center">
+        <th>Saídas</th>
+        {% set tout = namespace(v=0) %}
+        {% for m in range(1,13) %}
+          {% set v = summary[m]['out'] %}
+          {% set tout.v = tout.v + v %}
+          <td class="text-danger">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+        {% endfor %}
+        <td class="fw-bold text-danger">R$ {{ '{:,.2f}'.format(tout.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+      </tr>
+      <tr class="text-center">
+        <th>Saldo</th>
+        {% set ts = namespace(v=0) %}
+        {% for m in range(1,13) %}
+          {% set v = summary[m]['saldo'] %}
+          {% set ts.v = ts.v + v %}
+          <td class="{{ 'text-success' if v>=0 else 'text-danger' }}">R$ {{ '{:,.2f}'.format(v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+        {% endfor %}
+        <td class="fw-bold {{ 'text-success' if ts.v>=0 else 'text-danger' }}">R$ {{ '{:,.2f}'.format(ts.v).replace(',', 'X').replace('.', ',').replace('X','.') }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
 
   <!-- Tabela de lançamentos -->
   <div class="table-responsive">

@@ -1,7 +1,5 @@
-flask
-flask_sqlalchemy
-flask_migrate
-alembic
-psycopg2-binary
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
 python-dotenv
-apscheduler
+psycopg[binary]

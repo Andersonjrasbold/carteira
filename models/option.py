@@ -1,21 +1,35 @@
 # models/option.py
+from sqlalchemy import func
 from bd import db
-from datetime import date
 
-class OptionSeries(db.Model):
-    __tablename__ = "option_series"
-    id = db.Column(db.Integer, primary_key=True)
-    underlying_ticker = db.Column(db.String(20), index=True, nullable=False) # PETR4
-    expiration = db.Column(db.Date, index=True, nullable=False)
-    style = db.Column(db.String(8), default="American")  # ou "European"
-    # ex.: série de vencimento M/N etc. (opcional: code root)
+class Option(db.Model):
+    __tablename__ = "options"
+    __table_args__ = (
+        db.CheckConstraint("option_type IN ('CALL','PUT')", name="ck_options_type"),
+        db.CheckConstraint("style IN ('AMERICAN','EUROPEAN')", name="ck_options_style"),
+        db.CheckConstraint("strike > 0", name="ck_options_strike_pos"),
+        db.Index("ix_options_asset_exp", "asset_id", "expiration"),
+        db.Index("ix_options_code", "code"),
+        db.UniqueConstraint("code", name="uq_options_code"),  # código único B3 ajuda bastante
+    )
 
-class OptionContract(db.Model):
-    __tablename__ = "option_contracts"
-    id = db.Column(db.Integer, primary_key=True)
-    ticker = db.Column(db.String(30), unique=True, index=True, nullable=False)  # ex: PETRI28
-    series_id = db.Column(db.Integer, db.ForeignKey("option_series.id"), index=True)
-    right = db.Column(db.String(4), nullable=False)  # CALL | PUT
-    strike = db.Column(db.Numeric(18,4), nullable=False)
-    multiplier = db.Column(db.Integer, default=100)  # 100 ações por contrato
-    series = db.relationship("OptionSeries", backref="contracts")
+    id = db.Column(db.BigInteger, primary_key=True)
+    asset_id = db.Column(db.BigInteger, db.ForeignKey("assets.id", ondelete="RESTRICT"), nullable=False)
+    code = db.Column(db.String(32), nullable=False)  # ex.: PETRL300 (B3)
+    expiration = db.Column(db.Date, nullable=False)
+    strike = db.Column(db.Numeric(14, 6), nullable=False)
+    option_type = db.Column(db.String(4), nullable=False)  # CALL / PUT
+    style = db.Column(db.String(10), nullable=False, server_default="AMERICAN")
+    multiplier = db.Column(db.Integer, nullable=False, server_default="100")
+    currency = db.Column(db.String(10), nullable=False, server_default="BRL")
+
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+    # relations
+    asset = db.relationship("Asset", back_populates="options")
+    trades = db.relationship("Trade", back_populates="option", lazy="dynamic")
+    positions = db.relationship("Position", back_populates="option", lazy="dynamic")
+
+    def __repr__(self):
+        return f"<Option {self.code} {self.option_type} {self.expiration}>"
